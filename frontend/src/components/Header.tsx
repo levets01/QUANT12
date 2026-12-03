@@ -3,8 +3,8 @@ import { QuantLogo } from './Logo'
 import type { Status } from '../types'
 
 const ND = 'N/D'
-function fmtCop(v: string | null | undefined) { if (v == null) return ND; const n = Number(v); return isNaN(n) ? ND : n.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }
-function fmtUsdt(v: string | null | undefined, d = 2) { if (v == null) return ND; const n = Number(v); return isNaN(n) ? ND : n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) }
+function fmtCop(v: number | string | null | undefined) { if (v == null) return ND; const n = Number(v); return isNaN(n) ? ND : n.toLocaleString('es-CO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }
+function fmtUsdt(v: number | string | null | undefined, d = 2) { if (v == null) return ND; const n = Number(v); return isNaN(n) ? ND : n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) }
 function uptime(s: number) { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = Math.floor(s % 60); return `${h}h ${m}m ${sec}s` }
 
 export function Header({ status, connected, onStart, onPause, onStop, onEmergency }: {
