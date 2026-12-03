@@ -1,0 +1,42 @@
+import asyncio, json, time, sqlite3, urllib.request
+from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+DB=Path(__file__).with_name('quant.db')
+NAMES=['Mercado','Técnico','Arbitraje','Liquidez','Sentimiento','Noticias','Fraudes','Capital','Riesgos','Estrategia','Ejecución','Auditoría']
+state={'mode':'PAPER','capital_cop':50000,'agents':{n:'Pendiente' for n in NAMES},'error':None,'quote':None,'running':False}
+def fetch():
+    req=urllib.request.Request('https://api.binance.com/api/v3/ticker/bookTicker?symbol=BTCUSDT',headers={'User-Agent':'Quant12-paper/0.1'})
+    with urllib.request.urlopen(req,timeout=10) as r: return json.load(r)
+def save(q):
+    with sqlite3.connect(DB) as c:
+        c.execute('CREATE TABLE IF NOT EXISTS quotes(ts REAL,bid REAL,ask REAL)')
+        c.execute('INSERT INTO quotes VALUES(?,?,?)',(time.time(),q['bid'],q['ask']))
+async def loop():
+    while True:
+        try:
+            raw=await asyncio.to_thread(fetch)
+            bid,ask=float(raw['bidPrice']),float(raw['askPrice'])
+            if not 0<bid<=ask: raise ValueError('Cotización inválida')
+            q={'bid':bid,'ask':ask,'spread_pct':100*(ask-bid)/ask,'timestamp':time.time()}
+            await asyncio.to_thread(save,q)
+            state.update(quote=q,error=None)
+            state['agents'].update({'Mercado':'Cotización recibida','Liquidez':'Spread medido; profundidad pendiente','Capital':'50000 COP virtuales; conversión pendiente','Riesgos':'Bloqueado: estrategia no validada','Ejecución':'Sin órdenes','Auditoría':'Cotización registrada'})
+        except Exception as e:
+            state['error']=str(e);state['agents']['Mercado']='Error';state['agents']['Riesgos']='Bloqueado';state['quote']=None
+        await asyncio.sleep(15)
+@asynccontextmanager
+async def lifespan(app):
+    task=asyncio.create_task(loop());state['running']=True
+    try: yield
+    finally:
+        task.cancel()
+        try: await task
+        except asyncio.CancelledError: pass
+app=FastAPI(lifespan=lifespan)
+@app.get('/api/status')
+def status(): return state
+@app.get('/',response_class=HTMLResponse)
+def home(): return Path(__file__).with_name('index.html').read_text(encoding='utf-8')

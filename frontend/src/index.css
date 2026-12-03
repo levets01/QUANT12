@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; }
+body { background: #f5f6f8; color: #0f172a; -webkit-font-smoothing: antialiased; }
+
+.card { @apply bg-white rounded-xl border border-slate-200 shadow-sm; }
+.mono { @apply font-mono tabular-nums; }
+
+/* animated agent network */
+.agent-link { stroke: #cbd5e1; stroke-width: 1.5; fill: none; }
+.agent-link.active { stroke: #6366f1; stroke-width: 2; filter: drop-shadow(0 0 4px rgba(99,102,241,.5)); }
+.particle { fill: #6366f1; }
+
+@keyframes pulse-ring { 0% { opacity: .6; r: 6; } 100% { opacity: 0; r: 16; } }
+.pulse { animation: pulse-ring 1.2s ease-out infinite; }
+
+@keyframes dash { to { stroke-dashoffset: -24; } }
+.flow { stroke-dasharray: 4 4; animation: dash 0.8s linear infinite; }
